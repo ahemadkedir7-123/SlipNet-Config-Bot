@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: slipnet-config-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn main:app --bind 0.0.0.0:$PORT
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: WEBHOOK_URL
+        sync: false
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: CHANNEL_USERNAME
+        value: "@freeinternat10"
+      - key: CHANNEL_URL
+        value: "https://t.me/freeinternat10/2764"
