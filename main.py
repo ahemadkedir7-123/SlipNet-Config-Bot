@@ -10,7 +10,7 @@ CHANNEL = os.getenv("CHANNEL_USERNAME", "@freeinternat10")
 CHANNEL_URL = os.getenv("CHANNEL_URL", "https://t.me/freeinternat10/2764")
 
 logging.basicConfig(level=logging.INFO)
-bot = telebot.TeleBot(TOKEN, parse_mode="HTML")
+bot = telebot.TeleBot(TOKEN, parse_mode="HTML", threaded=False)
 app = Flask(__name__)
 sessions = {}
 
@@ -152,11 +152,21 @@ def health():
 
 @app.post("/telegram/<secret>")
 def webhook(secret):
-    if secret != SECRET or request.headers.get("X-Telegram-Bot-Api-Secret-Token") != SECRET:
+    if secret != SECRET or request.headers.get(
+        "X-Telegram-Bot-Api-Secret-Token"
+    ) != SECRET:
         abort(403)
-    update = telebot.types.Update.de_json(request.get_data().decode("utf-8"))
-    bot.process_new_updates([update])
-    return "OK", 200
+
+    try:
+        update = telebot.types.Update.de_json(
+            request.get_data(as_text=True)
+        )
+        logging.info("Telegram update received: %s", update.update_id)
+        bot.process_new_updates([update])
+        return "OK", 200
+    except Exception:
+        logging.exception("Webhook processing failed")
+        return "ERROR", 500
 
 bot.remove_webhook()
 bot.set_webhook(url=f"{WEBHOOK_URL}/telegram/{SECRET}", secret_token=SECRET)
