@@ -6,9 +6,11 @@ from telebot import types
 TOKEN = os.environ["BOT_TOKEN"]
 WEBHOOK_URL = os.environ["WEBHOOK_URL"].rstrip("/")
 SECRET = os.environ["WEBHOOK_SECRET"]
-CHANNEL = os.getenv("CHANNEL_USERNAME", "@freeinternat10")
-CHANNEL_URL = os.getenv("CHANNEL_URL", "https://t.me/freeinternat10/2764")
-
+CHANNELS = [
+    ("@freeinternat10", "https://t.me/freeinternat10"),
+    ("@Nur_Tunnel_free_ethiopian",
+     "https://t.me/Nur_Tunnel_free_ethiopian")
+]
 logging.basicConfig(level=logging.INFO)
 bot = telebot.TeleBot(TOKEN, parse_mode="HTML", threaded=False)
 app = Flask(__name__)
@@ -18,15 +20,25 @@ def esc(v):
     return html.escape(str(v or ""), quote=True)
 
 def member(uid):
-    try:
-        return bot.get_chat_member(CHANNEL, uid).status in ("creator", "administrator", "member")
-    except Exception:
-        return False
+    for channel, url in CHANNELS:
+        try:
+            status = bot.get_chat_member(channel, uid).status
+            if status not in ("creator", "administrator", "member"):
+                return False
+        except Exception as e:
+            logging.warning("Membership check failed for %s: %s", channel, e)
+            return False
+    return True
 
 def join_kb():
     k = types.InlineKeyboardMarkup()
-    k.add(types.InlineKeyboardButton("📢 Join Channel", url=CHANNEL_URL))
-    k.add(types.InlineKeyboardButton("✅ Verify Membership", callback_data="verify"))
+    for i, (channel, url) in enumerate(CHANNELS, 1):
+        k.add(types.InlineKeyboardButton(
+            f"📢 Join Channel {i}", url=url
+        ))
+    k.add(types.InlineKeyboardButton(
+        "✅ Verify Membership", callback_data="verify"
+    ))
     return k
 
 def menu():
